@@ -6,13 +6,19 @@
 set -u
 
 INSTALLER_NAME='cloudflare-ddns-dualstack-installer'
-INSTALLER_VERSION='1.0.0'
+INSTALLER_VERSION='1.1.0'
 RAW_BASE_URL='https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main'
 
 SYSTEM_OVERRIDE='auto'
 NO_CONFIGURE='false'
 RECONFIGURE='false'
 NO_SCHEDULE='false'
+INSTALL_LANGUAGE=''
+MENU_MODE='auto'
+
+if [ "$#" -gt 0 ]; then
+    MENU_MODE='off'
+fi
 
 # These two variables are used by the offline test suite. Normal users should
 # leave them unset.
@@ -50,6 +56,7 @@ Options:
   --reconfigure                 Run the configuration wizard even if config exists
   --no-configure                Install files without running the configuration wizard
   --no-schedule                 Do not install or enable cron/systemd scheduling
+  --menu                        Show the interactive language and action menu
   -h, --help                    Show this help
   -V, --version                 Show installer version
 EOF
@@ -70,6 +77,9 @@ while [ "$#" -gt 0 ]; do
             ;;
         --no-schedule)
             NO_SCHEDULE='true'
+            ;;
+        --menu)
+            MENU_MODE='on'
             ;;
         -h|--help)
             usage
@@ -93,6 +103,66 @@ esac
 
 if [ "$NO_CONFIGURE" = 'true' ] && [ "$RECONFIGURE" = 'true' ]; then
     die '--no-configure and --reconfigure cannot be used together.'
+fi
+
+choose_installer_language()
+{
+    while :; do
+        printf '\n请选择显示语言 / Select display language / 表示言語を選択してください\n' >&2
+        printf '  1) 中文\n  2) English\n  3) 日本語\n> ' >&2
+        IFS= read -r language_choice || exit 1
+        case "$language_choice" in
+            1|zh|ZH|中文) INSTALL_LANGUAGE='zh'; return 0 ;;
+            2|en|EN|English|english) INSTALL_LANGUAGE='en'; return 0 ;;
+            3|ja|JA|日本語) INSTALL_LANGUAGE='ja'; return 0 ;;
+            *) printf '%s\n' '请输入 1、2 或 3 / Enter 1, 2, or 3 / 1、2、3 のいずれかを入力してください' >&2 ;;
+        esac
+    done
+}
+
+show_installer_menu()
+{
+    while :; do
+        case "$INSTALL_LANGUAGE" in
+            zh)
+                printf '\n=== Cloudflare 双栈 DDNS ===\n' >&2
+                printf '  1) 智能安装或更新（推荐，保留已有配置）\n' >&2
+                printf '  2) 安装或更新，并重新配置\n' >&2
+                printf '  0) 退出\n> ' >&2
+                ;;
+            ja)
+                printf '\n=== Cloudflare デュアルスタック DDNS ===\n' >&2
+                printf '  1) 自動インストールまたは更新（推奨、既存設定を保持）\n' >&2
+                printf '  2) インストールまたは更新後に再設定\n' >&2
+                printf '  0) 終了\n> ' >&2
+                ;;
+            *)
+                printf '\n=== Cloudflare Dual-Stack DDNS ===\n' >&2
+                printf '  1) Smart install or update (recommended; keep existing settings)\n' >&2
+                printf '  2) Install or update, then reconfigure\n' >&2
+                printf '  0) Exit\n> ' >&2
+                ;;
+        esac
+
+        IFS= read -r menu_choice || exit 1
+        case "$menu_choice" in
+            ''|1) return 0 ;;
+            2) RECONFIGURE='true'; NO_CONFIGURE='false'; return 0 ;;
+            0) exit 0 ;;
+            *)
+                case "$INSTALL_LANGUAGE" in
+                    zh) printf '%s\n' '请输入 0、1 或 2。' >&2 ;;
+                    ja) printf '%s\n' '0、1、2 のいずれかを入力してください。' >&2 ;;
+                    *) printf '%s\n' 'Enter 0, 1, or 2.' >&2 ;;
+                esac
+                ;;
+        esac
+    done
+}
+
+if [ "$MENU_MODE" = 'on' ] || { [ "$MENU_MODE" = 'auto' ] && [ -t 0 ]; }; then
+    choose_installer_language
+    show_installer_menu
 fi
 
 root_path()
@@ -239,7 +309,13 @@ configure_ddns()
     fi
 
     log INFO 'Starting the language and configuration wizard.'
-    "$INSTALL_PATH" --configure || die 'Configuration or the first DDNS update failed; scheduling was not enabled.'
+    if [ -n "$INSTALL_LANGUAGE" ]; then
+        "$INSTALL_PATH" --configure --language "$INSTALL_LANGUAGE" ||
+            die 'Configuration or the first DDNS update failed; scheduling was not enabled.'
+    else
+        "$INSTALL_PATH" --configure ||
+            die 'Configuration or the first DDNS update failed; scheduling was not enabled.'
+    fi
 }
 
 install_openwrt_schedule()

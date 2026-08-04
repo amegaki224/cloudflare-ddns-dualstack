@@ -29,13 +29,13 @@ One install keeps your Cloudflare IPv4/IPv6 DNS records up to date.
 OpenWrt（直接用 `root` 登录后复制整行）：
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && ./cloudflare-ddns-install.sh
 ```
 
 Debian / Ubuntu（复制整行）：
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sudo sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && sudo ./cloudflare-ddns-install.sh
 ```
 
 安装器会自动完成：
@@ -46,6 +46,16 @@ wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amega
 - 打开中文、English、日本語配置向导；
 - 设置每 5 分钟自动运行。
 
+运行后先选择语言，再选择：
+
+```text
+1) 智能安装或更新（推荐，保留已有配置）
+2) 安装或更新，并重新配置
+0) 退出
+```
+
+第一次安装选 `1`。以后想修改 Token、域名或 IPv4/IPv6 设置时，重新运行命令并选 `2`。
+
 ### 屏幕提问怎么填
 
 | 屏幕提问 | 建议填写 |
@@ -53,9 +63,9 @@ wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amega
 | 显示语言 | 输入 `1` 选择中文 |
 | API Token | 粘贴 Token，输入时不会显示 |
 | 根域名 Zone | 例如 `example.com`，不要填 `home.example.com` |
-| 启用 IPv4 / IPv6 | 有哪种网络就选哪种；不确定可先只启用 IPv4 |
+| IPv4 / IPv6 菜单 | `1` 双栈、`2` 仅 IPv4、`3` 仅 IPv6；不确定选 `2` |
 | A / AAAA 记录名 | 例如 `home.example.com`；两种记录可以同名 |
-| Cloudflare 代理 | 不确定就直接回车，默认关闭（灰云） |
+| Cloudflare 代理菜单 | `1` 灰云、`2` 橙云；不确定选 `1` |
 | IP 检测网址 | 直接回车，默认使用 `https://api.ip.sb/ip` |
 
 看到“所有已启用记录均已处理完成”，就安装成功了。以后无需手动运行。
@@ -127,16 +137,26 @@ You do not need to create A or AAAA records first. Missing records are created a
 OpenWrt (log in as `root`, then copy the whole line):
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && ./cloudflare-ddns-install.sh
 ```
 
 Debian / Ubuntu (copy the whole line):
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sudo sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && sudo ./cloudflare-ddns-install.sh
 ```
 
 The installer detects the system, installs dependencies, downloads the updater, starts the Chinese/English/Japanese wizard, and schedules it every five minutes.
+
+After choosing a language, select:
+
+```text
+1) Smart install or update (recommended; keep existing settings)
+2) Install or update, then reconfigure
+0) Exit
+```
+
+Choose `1` for the first installation. Run the same command later and choose `2` to change the token, domains, or IP settings.
 
 ### What to enter
 
@@ -145,9 +165,9 @@ The installer detects the system, installs dependencies, downloads the updater, 
 | Display language | Enter `2` for English |
 | API Token | Paste the token; it stays hidden |
 | Root Zone | For example `example.com`, not `home.example.com` |
-| Enable IPv4 / IPv6 | Enable only the address families your connection has |
+| IPv4 / IPv6 menu | `1` dual stack, `2` IPv4 only, `3` IPv6 only |
 | A / AAAA record name | For example `home.example.com`; both may use the same name |
-| Cloudflare proxy | Press Enter if unsure; the default is DNS only |
+| Cloudflare proxy menu | `1` DNS only, `2` proxied; choose `1` if unsure |
 | IP discovery URL | Press Enter to use `https://api.ip.sb/ip` |
 
 When “All enabled records were processed successfully” appears, setup is complete.
@@ -199,16 +219,26 @@ A / AAAA レコードを先に作る必要はありません。見つからな�
 OpenWrt（`root` でログインし、1 行すべてをコピー）：
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && ./cloudflare-ddns-install.sh
 ```
 
 Debian / Ubuntu（1 行すべてをコピー）：
 
 ```sh
-wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && sudo sh /tmp/cloudflare-ddns-install.sh
+wget -O cloudflare-ddns-install.sh https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/install.sh && chmod +x cloudflare-ddns-install.sh && sudo ./cloudflare-ddns-install.sh
 ```
 
 インストーラーは OS の判定、必要ソフトの導入、スクリプトのダウンロード、3 言語の設定ウィザード、5 分ごとの自動実行をまとめて行います。
+
+言語を選択した後、次のメニューが表示されます。
+
+```text
+1) 自動インストールまたは更新（推奨、既存設定を保持）
+2) インストールまたは更新後に再設定
+0) 終了
+```
+
+初回は `1` を選択します。Token、ドメイン、IPv4/IPv6 設定を変更するときは同じコマンドを再実行し、`2` を選択します。
 
 ### 質問への入力例
 
@@ -217,9 +247,9 @@ wget -qO /tmp/cloudflare-ddns-install.sh https://raw.githubusercontent.com/amega
 | 表示言語 | 日本語は `3` |
 | API Token | Token を貼り付けます。入力内容は表示されません |
 | ルート Zone | `home.example.com` ではなく `example.com` |
-| IPv4 / IPv6 | 回線で使えるものだけ有効にします |
+| IPv4 / IPv6 メニュー | `1` デュアルスタック、`2` IPv4 のみ、`3` IPv6 のみ |
 | A / AAAA レコード名 | 例: `home.example.com`。同じ名前でも構いません |
-| Cloudflare プロキシ | 不明なら Enter。初期値は DNS のみです |
+| Cloudflare プロキシ | `1` DNS のみ、`2` プロキシあり。不明なら `1` |
 | IP 確認 URL | Enter で `https://api.ip.sb/ip` を使用します |
 
 「有効なレコードをすべて処理しました」と表示されれば完了です。

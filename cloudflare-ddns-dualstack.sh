@@ -6,7 +6,7 @@
 set -u
 
 PROGRAM_NAME='cloudflare-ddns-dualstack'
-PROGRAM_VERSION='1.1.0'
+PROGRAM_VERSION='1.2.0'
 CF_API_BASE='https://api.cloudflare.com/client/v4'
 DEFAULT_CONFIG_FILE='/etc/cloudflare-ddns-dualstack.conf'
 
@@ -171,19 +171,23 @@ msg()
         zh:wizard_title) printf '%s' 'Cloudflare 双栈 DDNS 首次运行配置' ;;
         zh:token_prompt) printf '%s' '请输入 Cloudflare API Token（输入内容不会显示）' ;;
         zh:zone_prompt) printf '%s' '请输入根域名 Zone（例如 example.com）' ;;
-        zh:enable_ipv4) printf '%s' '是否启用 IPv4 A 记录更新？' ;;
-        zh:enable_ipv6) printf '%s' '是否启用 IPv6 AAAA 记录更新？' ;;
+        zh:ip_mode_prompt) printf '%s' '请选择需要自动更新的网络类型' ;;
+        zh:dual_stack_option) printf '%s' 'IPv4 + IPv6（推荐）' ;;
+        zh:ipv4_only_option) printf '%s' '仅 IPv4' ;;
+        zh:ipv6_only_option) printf '%s' '仅 IPv6' ;;
         zh:record_ipv4_prompt) printf '%s' '请输入 A 记录完整域名（例如 home.example.com）' ;;
         zh:record_ipv6_prompt) printf '%s' '请输入 AAAA 记录完整域名' ;;
         zh:proxied_ipv4_prompt) printf '%s' '如果 A 记录不存在，创建时是否启用 Cloudflare 代理（橙云）？' ;;
         zh:proxied_ipv6_prompt) printf '%s' '如果 AAAA 记录不存在，创建时是否启用 Cloudflare 代理（橙云）？' ;;
+        zh:dns_only_option) printf '%s' '关闭代理（灰云，推荐）' ;;
+        zh:proxied_option) printf '%s' '启用代理（橙云）' ;;
+        zh:menu_invalid) printf '%s' '请输入菜单中的数字。' ;;
         zh:ipv4_endpoint_prompt) printf '%s' '请输入 IPv4 检测网址（直接回车使用 ip.sb）' ;;
         zh:ipv6_endpoint_prompt) printf '%s' '请输入 IPv6 检测网址（直接回车使用 ip.sb）' ;;
         zh:invalid_url) printf '%s' '检测网址必须是有效的 http:// 或 https:// 地址。' ;;
         zh:required) printf '%s' '输入不能为空，请重试。' ;;
         zh:invalid_dns) printf '%s' '域名格式无效，请重试。' ;;
         zh:outside_zone) printf '%s' '记录名必须属于所填写的 Zone。' ;;
-        zh:one_family_required) printf '%s' 'IPv4 和 IPv6 至少需要启用一个。' ;;
         zh:config_saved) printf '%s' '配置已安全保存到' ;;
         zh:missing_config) printf '%s' '配置文件不存在，且当前不是交互式终端。请先运行 --configure。' ;;
         zh:config_dir_missing) printf '%s' '配置文件所在目录不存在' ;;
@@ -220,19 +224,23 @@ msg()
         ja:wizard_title) printf '%s' 'Cloudflare デュアルスタック DDNS 初回設定' ;;
         ja:token_prompt) printf '%s' 'Cloudflare API Token を入力してください（入力内容は表示されません）' ;;
         ja:zone_prompt) printf '%s' 'ルート Zone を入力してください（例: example.com）' ;;
-        ja:enable_ipv4) printf '%s' 'IPv4 A レコードの更新を有効にしますか？' ;;
-        ja:enable_ipv6) printf '%s' 'IPv6 AAAA レコードの更新を有効にしますか？' ;;
+        ja:ip_mode_prompt) printf '%s' '自動更新するネットワークを選択してください' ;;
+        ja:dual_stack_option) printf '%s' 'IPv4 + IPv6（推奨）' ;;
+        ja:ipv4_only_option) printf '%s' 'IPv4 のみ' ;;
+        ja:ipv6_only_option) printf '%s' 'IPv6 のみ' ;;
         ja:record_ipv4_prompt) printf '%s' 'A レコードの完全修飾ドメイン名を入力してください（例: home.example.com）' ;;
         ja:record_ipv6_prompt) printf '%s' 'AAAA レコードの完全修飾ドメイン名を入力してください' ;;
         ja:proxied_ipv4_prompt) printf '%s' 'A レコードがない場合、作成時に Cloudflare プロキシ（オレンジ雲）を有効にしますか？' ;;
         ja:proxied_ipv6_prompt) printf '%s' 'AAAA レコードがない場合、作成時に Cloudflare プロキシ（オレンジ雲）を有効にしますか？' ;;
+        ja:dns_only_option) printf '%s' 'プロキシなし（DNS のみ、推奨）' ;;
+        ja:proxied_option) printf '%s' 'プロキシあり（オレンジ雲）' ;;
+        ja:menu_invalid) printf '%s' 'メニューの番号を入力してください。' ;;
         ja:ipv4_endpoint_prompt) printf '%s' 'IPv4 確認 URL を入力してください（Enter で ip.sb）' ;;
         ja:ipv6_endpoint_prompt) printf '%s' 'IPv6 確認 URL を入力してください（Enter で ip.sb）' ;;
         ja:invalid_url) printf '%s' '確認 URL は有効な http:// または https:// URL である必要があります。' ;;
         ja:required) printf '%s' '入力は必須です。もう一度入力してください。' ;;
         ja:invalid_dns) printf '%s' 'ドメイン名の形式が正しくありません。' ;;
         ja:outside_zone) printf '%s' 'レコード名は指定した Zone 内である必要があります。' ;;
-        ja:one_family_required) printf '%s' 'IPv4 または IPv6 の少なくとも一方を有効にしてください。' ;;
         ja:config_saved) printf '%s' '設定を安全に保存しました:' ;;
         ja:missing_config) printf '%s' '設定ファイルがなく、対話端末でもありません。先に --configure を実行してください。' ;;
         ja:config_dir_missing) printf '%s' '設定ファイルの親ディレクトリが存在しません' ;;
@@ -269,19 +277,23 @@ msg()
         en:wizard_title) printf '%s' 'Cloudflare dual-stack DDNS first-run setup' ;;
         en:token_prompt) printf '%s' 'Enter the Cloudflare API Token (input is hidden)' ;;
         en:zone_prompt) printf '%s' 'Enter the root Zone (for example, example.com)' ;;
-        en:enable_ipv4) printf '%s' 'Enable IPv4 A record updates?' ;;
-        en:enable_ipv6) printf '%s' 'Enable IPv6 AAAA record updates?' ;;
+        en:ip_mode_prompt) printf '%s' 'Choose which network type to update automatically' ;;
+        en:dual_stack_option) printf '%s' 'IPv4 + IPv6 (recommended)' ;;
+        en:ipv4_only_option) printf '%s' 'IPv4 only' ;;
+        en:ipv6_only_option) printf '%s' 'IPv6 only' ;;
         en:record_ipv4_prompt) printf '%s' 'Enter the fully qualified A record name (for example, home.example.com)' ;;
         en:record_ipv6_prompt) printf '%s' 'Enter the fully qualified AAAA record name' ;;
         en:proxied_ipv4_prompt) printf '%s' 'If the A record is missing, enable Cloudflare proxy (orange cloud) when creating it?' ;;
         en:proxied_ipv6_prompt) printf '%s' 'If the AAAA record is missing, enable Cloudflare proxy (orange cloud) when creating it?' ;;
+        en:dns_only_option) printf '%s' 'DNS only (recommended)' ;;
+        en:proxied_option) printf '%s' 'Proxied (orange cloud)' ;;
+        en:menu_invalid) printf '%s' 'Enter a number shown in the menu.' ;;
         en:ipv4_endpoint_prompt) printf '%s' 'Enter the IPv4 discovery URL (press Enter for ip.sb)' ;;
         en:ipv6_endpoint_prompt) printf '%s' 'Enter the IPv6 discovery URL (press Enter for ip.sb)' ;;
         en:invalid_url) printf '%s' 'The discovery URL must be a valid http:// or https:// URL.' ;;
         en:required) printf '%s' 'A value is required. Please try again.' ;;
         en:invalid_dns) printf '%s' 'The domain name is invalid. Please try again.' ;;
         en:outside_zone) printf '%s' 'The record name must be inside the configured Zone.' ;;
-        en:one_family_required) printf '%s' 'Enable at least one of IPv4 or IPv6.' ;;
         en:config_saved) printf '%s' 'Configuration was saved securely to' ;;
         en:missing_config) printf '%s' 'The config file is missing and this is not an interactive terminal. Run --configure first.' ;;
         en:config_dir_missing) printf '%s' 'The config file parent directory does not exist' ;;
@@ -373,27 +385,37 @@ prompt_value()
     return 0
 }
 
-prompt_yes_no()
+choose_ip_mode()
 {
-    yes_no_text=$1
-    yes_no_default=${2-true}
     while :; do
-        if [ "$yes_no_default" = 'true' ]; then
-            yes_no_suffix='Y/n'
-        else
-            yes_no_suffix='y/N'
-        fi
-        printf '%s [%s]: ' "$yes_no_text" "$yes_no_suffix" >&2
-        IFS= read -r yes_no_value || return 1
-        if [ -z "$yes_no_value" ]; then
-            YES_NO_RESULT=$yes_no_default
-            return 0
-        fi
-        yes_no_value=$(printf '%s' "$yes_no_value" | tr '[:upper:]' '[:lower:]')
-        case "$yes_no_value" in
-            y|yes|1|true|是|はい) YES_NO_RESULT='true'; return 0 ;;
-            n|no|0|false|否|いいえ) YES_NO_RESULT='false'; return 0 ;;
-            *) printf '%s\n' 'Y / N' >&2 ;;
+        printf '\n%s\n' "$(msg ip_mode_prompt)" >&2
+        printf '  1) %s\n  2) %s\n  3) %s\n> ' \
+            "$(msg dual_stack_option)" \
+            "$(msg ipv4_only_option)" \
+            "$(msg ipv6_only_option)" >&2
+        IFS= read -r ip_mode_choice || return 1
+        case "$ip_mode_choice" in
+            ''|1) ENABLE_IPV4='true'; ENABLE_IPV6='true'; return 0 ;;
+            2) ENABLE_IPV4='true'; ENABLE_IPV6='false'; return 0 ;;
+            3) ENABLE_IPV4='false'; ENABLE_IPV6='true'; return 0 ;;
+            *) log WARN "$(msg menu_invalid)" ;;
+        esac
+    done
+}
+
+choose_proxy_mode()
+{
+    proxy_prompt=$1
+    while :; do
+        printf '\n%s\n' "$proxy_prompt" >&2
+        printf '  1) %s\n  2) %s\n> ' \
+            "$(msg dns_only_option)" \
+            "$(msg proxied_option)" >&2
+        IFS= read -r proxy_mode_choice || return 1
+        case "$proxy_mode_choice" in
+            ''|1) PROXY_MENU_RESULT='false'; return 0 ;;
+            2) PROXY_MENU_RESULT='true'; return 0 ;;
+            *) log WARN "$(msg menu_invalid)" ;;
         esac
     done
 }
@@ -496,7 +518,11 @@ write_config()
 
 run_wizard()
 {
-    choose_language
+    if [ -n "$LANGUAGE_OVERRIDE" ]; then
+        UI_LANGUAGE=$LANGUAGE_OVERRIDE
+    else
+        choose_language
+    fi
     printf '\n=== %s ===\n\n' "$(msg wizard_title)" >&2
 
     while :; do
@@ -516,14 +542,7 @@ run_wizard()
         break
     done
 
-    while :; do
-        prompt_yes_no "$(msg enable_ipv4)" 'true' || exit 1
-        ENABLE_IPV4=$YES_NO_RESULT
-        prompt_yes_no "$(msg enable_ipv6)" 'true' || exit 1
-        ENABLE_IPV6=$YES_NO_RESULT
-        if [ "$ENABLE_IPV4" = 'true' ] || [ "$ENABLE_IPV6" = 'true' ]; then break; fi
-        log WARN "$(msg one_family_required)"
-    done
+    choose_ip_mode || exit 1
 
     CF_RECORD_NAME_IPV4=''
     if [ "$ENABLE_IPV4" = 'true' ]; then
@@ -561,14 +580,14 @@ run_wizard()
 
     PROXIED_IPV4='false'
     if [ "$ENABLE_IPV4" = 'true' ]; then
-        prompt_yes_no "$(msg proxied_ipv4_prompt)" 'false' || exit 1
-        PROXIED_IPV4=$YES_NO_RESULT
+        choose_proxy_mode "$(msg proxied_ipv4_prompt)" || exit 1
+        PROXIED_IPV4=$PROXY_MENU_RESULT
     fi
 
     PROXIED_IPV6='false'
     if [ "$ENABLE_IPV6" = 'true' ]; then
-        prompt_yes_no "$(msg proxied_ipv6_prompt)" 'false' || exit 1
-        PROXIED_IPV6=$YES_NO_RESULT
+        choose_proxy_mode "$(msg proxied_ipv6_prompt)" || exit 1
+        PROXIED_IPV6=$PROXY_MENU_RESULT
     fi
 
     if [ "$ENABLE_IPV4" = 'true' ]; then

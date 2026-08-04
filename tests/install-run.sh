@@ -104,6 +104,21 @@ assert_file "$debian_root/etc/systemd/system/cloudflare-ddns-dualstack.service" 
 assert_file "$debian_root/etc/systemd/system/cloudflare-ddns-dualstack.timer" 'Debian installs the systemd timer'
 assert_contains "$TEST_TMP/debian.out" 'Detected system family: debian' 'Debian/Ubuntu is detected automatically'
 
+menu_root="$TEST_TMP/menu"
+menu_log="$TEST_TMP/menu.log"
+mkdir -p "$menu_root/etc"
+: > "$menu_root/etc/cloudflare-ddns-dualstack.conf"
+: > "$menu_log"
+if printf '1\n1\n' | CF_DDNS_INSTALL_ROOT="$menu_root" CF_DDNS_SOURCE_DIR="$PROJECT_DIR" INSTALL_MOCK_LOG="$menu_log" \
+    PATH="$TEST_DIR/installer-mocks/apt:$base_path" \
+    /bin/sh "$INSTALLER" --menu --system debian --no-configure --no-schedule > "$TEST_TMP/menu.out" 2>&1; then
+    pass 'interactive installer menu completes successfully'
+else
+    fail 'interactive installer menu completes successfully'
+fi
+assert_contains "$TEST_TMP/menu.out" '智能安装或更新' 'installer menu is shown in the selected language'
+assert_file "$menu_root/usr/local/bin/cloudflare-ddns-dualstack.sh" 'installer menu starts the selected installation action'
+
 printf '1..%s\n' "$((pass_count + fail_count))"
 if [ "$fail_count" -gt 0 ]; then
     exit 1
