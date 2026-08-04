@@ -1,0 +1,19 @@
+# Copy this file to /etc/cloudflare-ddns-dualstack.conf and set mode 600,
+# or run cloudflare-ddns-dualstack.sh --configure to generate it safely.
+
+UI_LANGUAGE=zh
+CF_API_TOKEN=replace-with-your-cloudflare-api-token
+CF_ZONE_NAME=example.com
+
+ENABLE_IPV4=true
+ENABLE_IPV6=true
+CF_RECORD_NAME_IPV4=home.example.com
+CF_RECORD_NAME_IPV6=home.example.com
+
+# ip.sb supports both protocols; curl -4 or -6 selects the address family.
+IPV4_ENDPOINT=https://api.ip.sb/ip
+IPV6_ENDPOINT=https://api.ip.sb/ip
+
+CURL_CONNECT_TIMEOUT=10
+CURL_MAX_TIME=20
+FORCE_UPDATE=false

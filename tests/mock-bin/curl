@@ -1,0 +1,98 @@
+#!/bin/sh
+
+# Deterministic curl mock used by tests/run.sh. It never contacts the network.
+
+method='GET'
+family=''
+url=''
+output_file=''
+payload=''
+record_type=''
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -4|-6)
+            family=$1
+            ;;
+        --request)
+            shift
+            method=$1
+            ;;
+        --output)
+            shift
+            output_file=$1
+            ;;
+        --data)
+            shift
+            payload=$1
+            ;;
+        --data-urlencode)
+            shift
+            case "$1" in
+                type=*) record_type=${1#type=} ;;
+            esac
+            ;;
+        --connect-timeout|--max-time|--header|--write-out|--user-agent)
+            shift
+            ;;
+        --get|-s|-S|-sS)
+            ;;
+        http://*|https://*)
+            url=$1
+            ;;
+    esac
+    shift
+done
+
+if [ "$family" = '-4' ]; then
+    printf '%s' "${MOCK_IPV4:-203.0.113.10}"
+    exit 0
+fi
+if [ "$family" = '-6' ]; then
+    printf '%s' "${MOCK_IPV6:-2001:db8::10}"
+    exit 0
+fi
+
+http_code='200'
+response=''
+
+case "$url" in
+    */zones)
+        if [ "${MOCK_API_ERROR:-false}" = 'true' ]; then
+            http_code='403'
+            response='{"success":false,"errors":[{"code":9109,"message":"Invalid access token"}],"result":null}'
+        else
+            response='{"success":true,"errors":[],"result":[{"id":"zone-123","name":"example.com","status":"active"}]}'
+        fi
+        ;;
+    */dns_records)
+        if [ "${MOCK_RECORD_MISSING:-false}" = 'true' ]; then
+            response='{"success":true,"errors":[],"result":[]}'
+        elif [ "$record_type" = 'A' ]; then
+            response=$(printf '{"success":true,"errors":[],"result":[{"id":"record-a","type":"A","name":"home.example.com","content":"%s","proxied":%s}]}' \
+                "${MOCK_OLD_IPV4:-203.0.113.9}" "${MOCK_PROXIED_A:-true}")
+        else
+            response=$(printf '{"success":true,"errors":[],"result":[{"id":"record-aaaa","type":"AAAA","name":"home.example.com","content":"%s","proxied":%s}]}' \
+                "${MOCK_OLD_IPV6:-2001:db8::9}" "${MOCK_PROXIED_AAAA:-false}")
+        fi
+        ;;
+    */dns_records/record-a)
+        new_content=$(printf '%s' "$payload" | jq -r '.content')
+        response=$(printf '{"success":true,"errors":[],"result":{"id":"record-a","type":"A","name":"home.example.com","content":"%s","proxied":%s}}' \
+            "$new_content" "${MOCK_PROXIED_A:-true}")
+        printf 'PATCH A %s proxied=%s\n' "$new_content" "${MOCK_PROXIED_A:-true}" >> "$MOCK_LOG"
+        ;;
+    */dns_records/record-aaaa)
+        new_content=$(printf '%s' "$payload" | jq -r '.content')
+        response=$(printf '{"success":true,"errors":[],"result":{"id":"record-aaaa","type":"AAAA","name":"home.example.com","content":"%s","proxied":%s}}' \
+            "$new_content" "${MOCK_PROXIED_AAAA:-false}")
+        printf 'PATCH AAAA %s proxied=%s\n' "$new_content" "${MOCK_PROXIED_AAAA:-false}" >> "$MOCK_LOG"
+        ;;
+    *)
+        printf 'Unexpected mock curl request: %s %s\n' "$method" "$url" >&2
+        exit 2
+        ;;
+esac
+
+printf '%s' "$response" > "$output_file"
+printf '%s' "$http_code"

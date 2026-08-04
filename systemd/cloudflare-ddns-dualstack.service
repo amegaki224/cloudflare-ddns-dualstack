@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare dual-stack DDNS update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cloudflare-ddns-dualstack.sh
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+TimeoutStartSec=90

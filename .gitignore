@@ -1,0 +1,9 @@
+# Never commit real configuration files or API tokens.
+*.conf
+!cloudflare-ddns-dualstack.conf.example
+
+# Local test output and editor files.
+*.log
+*.tmp
+.idea/
+.vscode/
