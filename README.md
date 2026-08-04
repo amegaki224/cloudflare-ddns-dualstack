@@ -81,14 +81,14 @@ opkg install flock
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl jq ca-certificates wget
-wget -O cloudflare-ddns-dualstack.tar.gz \
-  https://github.com/amegaki224/cloudflare-ddns-dualstack/archive/refs/heads/main.tar.gz
-tar -xzf cloudflare-ddns-dualstack.tar.gz
-cd cloudflare-ddns-dualstack-main
-sudo install -m 0755 cloudflare-ddns-dualstack.sh /usr/local/bin/cloudflare-ddns-dualstack.sh
+sudo wget -O /usr/local/bin/cloudflare-ddns-dualstack.sh \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/cloudflare-ddns-dualstack.sh
+sudo chmod 755 /usr/local/bin/cloudflare-ddns-dualstack.sh
 sudo /usr/local/bin/cloudflare-ddns-dualstack.sh --configure
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.service /etc/systemd/system/
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.timer /etc/systemd/system/
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.service \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.service
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.timer \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now cloudflare-ddns-dualstack.timer
 ```
@@ -194,14 +194,14 @@ Restart cron:
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl jq ca-certificates wget
-wget -O cloudflare-ddns-dualstack.tar.gz \
-  https://github.com/amegaki224/cloudflare-ddns-dualstack/archive/refs/heads/main.tar.gz
-tar -xzf cloudflare-ddns-dualstack.tar.gz
-cd cloudflare-ddns-dualstack-main
-sudo install -m 0755 cloudflare-ddns-dualstack.sh /usr/local/bin/cloudflare-ddns-dualstack.sh
+sudo wget -O /usr/local/bin/cloudflare-ddns-dualstack.sh \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/cloudflare-ddns-dualstack.sh
+sudo chmod 755 /usr/local/bin/cloudflare-ddns-dualstack.sh
 sudo /usr/local/bin/cloudflare-ddns-dualstack.sh --configure
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.service /etc/systemd/system/
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.timer /etc/systemd/system/
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.service \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.service
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.timer \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now cloudflare-ddns-dualstack.timer
 ```
@@ -307,14 +307,14 @@ cron を再起動します。
 ```sh
 sudo apt-get update
 sudo apt-get install -y curl jq ca-certificates wget
-wget -O cloudflare-ddns-dualstack.tar.gz \
-  https://github.com/amegaki224/cloudflare-ddns-dualstack/archive/refs/heads/main.tar.gz
-tar -xzf cloudflare-ddns-dualstack.tar.gz
-cd cloudflare-ddns-dualstack-main
-sudo install -m 0755 cloudflare-ddns-dualstack.sh /usr/local/bin/cloudflare-ddns-dualstack.sh
+sudo wget -O /usr/local/bin/cloudflare-ddns-dualstack.sh \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/cloudflare-ddns-dualstack.sh
+sudo chmod 755 /usr/local/bin/cloudflare-ddns-dualstack.sh
 sudo /usr/local/bin/cloudflare-ddns-dualstack.sh --configure
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.service /etc/systemd/system/
-sudo install -m 0644 systemd/cloudflare-ddns-dualstack.timer /etc/systemd/system/
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.service \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.service
+sudo wget -O /etc/systemd/system/cloudflare-ddns-dualstack.timer \
+  https://raw.githubusercontent.com/amegaki224/cloudflare-ddns-dualstack/main/systemd/cloudflare-ddns-dualstack.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now cloudflare-ddns-dualstack.timer
 ```
