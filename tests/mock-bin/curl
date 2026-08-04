@@ -66,7 +66,20 @@ case "$url" in
         fi
         ;;
     */dns_records)
-        if [ "${MOCK_RECORD_MISSING:-false}" = 'true' ]; then
+        if [ "$method" = 'POST' ]; then
+            new_type=$(printf '%s' "$payload" | jq -r '.type')
+            new_name=$(printf '%s' "$payload" | jq -r '.name')
+            new_content=$(printf '%s' "$payload" | jq -r '.content')
+            new_proxied=$(printf '%s' "$payload" | jq -r '.proxied | tostring')
+            if [ "${MOCK_CREATE_ERROR:-false}" = 'true' ]; then
+                http_code='400'
+                response='{"success":false,"errors":[{"code":81053,"message":"An A, AAAA, or CNAME record with that host already exists."}],"result":null}'
+            else
+                response=$(printf '{"success":true,"errors":[],"result":{"id":"created-record","type":"%s","name":"%s","content":"%s","ttl":1,"proxied":%s}}' \
+                    "$new_type" "$new_name" "$new_content" "$new_proxied")
+                printf 'POST %s %s %s proxied=%s\n' "$new_type" "$new_name" "$new_content" "$new_proxied" >> "$MOCK_LOG"
+            fi
+        elif [ "${MOCK_RECORD_MISSING:-false}" = 'true' ]; then
             response='{"success":true,"errors":[],"result":[]}'
         elif [ "$record_type" = 'A' ]; then
             response=$(printf '{"success":true,"errors":[],"result":[{"id":"record-a","type":"A","name":"home.example.com","content":"%s","proxied":%s}]}' \

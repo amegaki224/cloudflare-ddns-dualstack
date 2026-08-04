@@ -6,7 +6,7 @@
 set -u
 
 PROGRAM_NAME='cloudflare-ddns-dualstack'
-PROGRAM_VERSION='1.0.0'
+PROGRAM_VERSION='1.1.0'
 CF_API_BASE='https://api.cloudflare.com/client/v4'
 DEFAULT_CONFIG_FILE='/etc/cloudflare-ddns-dualstack.conf'
 
@@ -16,6 +16,9 @@ CF_API_TOKEN=''
 CF_ZONE_NAME=''
 ENABLE_IPV4='true'
 ENABLE_IPV6='true'
+CREATE_MISSING_RECORDS='true'
+PROXIED_IPV4='false'
+PROXIED_IPV6='false'
 CF_RECORD_NAME_IPV4=''
 CF_RECORD_NAME_IPV6=''
 IPV4_ENDPOINT='https://api.ip.sb/ip'
@@ -172,6 +175,8 @@ msg()
         zh:enable_ipv6) printf '%s' '是否启用 IPv6 AAAA 记录更新？' ;;
         zh:record_ipv4_prompt) printf '%s' '请输入 A 记录完整域名（例如 home.example.com）' ;;
         zh:record_ipv6_prompt) printf '%s' '请输入 AAAA 记录完整域名' ;;
+        zh:proxied_ipv4_prompt) printf '%s' '如果 A 记录不存在，创建时是否启用 Cloudflare 代理（橙云）？' ;;
+        zh:proxied_ipv6_prompt) printf '%s' '如果 AAAA 记录不存在，创建时是否启用 Cloudflare 代理（橙云）？' ;;
         zh:ipv4_endpoint_prompt) printf '%s' '请输入 IPv4 检测网址（直接回车使用 ip.sb）' ;;
         zh:ipv6_endpoint_prompt) printf '%s' '请输入 IPv6 检测网址（直接回车使用 ip.sb）' ;;
         zh:invalid_url) printf '%s' '检测网址必须是有效的 http:// 或 https:// 地址。' ;;
@@ -196,7 +201,10 @@ msg()
         zh:ip_fetch_failed) printf '%s' '无法获取公网 IP 地址' ;;
         zh:invalid_ip) printf '%s' 'IP 查询服务返回了无效地址' ;;
         zh:query_record) printf '%s' '正在查询 DNS 记录' ;;
-        zh:record_not_found) printf '%s' '找不到对应记录；请先在 Cloudflare DNS 中创建它。' ;;
+        zh:record_not_found) printf '%s' '找不到对应记录，且配置已禁止自动创建。' ;;
+        zh:create) printf '%s' '记录不存在，正在自动创建' ;;
+        zh:created) printf '%s' '记录创建成功' ;;
+        zh:create_verify_failed) printf '%s' 'API 返回成功，但新记录结果校验失败。' ;;
         zh:multiple_records) printf '%s' '找到多个完全匹配的记录，拒绝自动选择。' ;;
         zh:unchanged) printf '%s' 'IP 未变化，跳过更新' ;;
         zh:update) printf '%s' '正在更新记录' ;;
@@ -216,6 +224,8 @@ msg()
         ja:enable_ipv6) printf '%s' 'IPv6 AAAA レコードの更新を有効にしますか？' ;;
         ja:record_ipv4_prompt) printf '%s' 'A レコードの完全修飾ドメイン名を入力してください（例: home.example.com）' ;;
         ja:record_ipv6_prompt) printf '%s' 'AAAA レコードの完全修飾ドメイン名を入力してください' ;;
+        ja:proxied_ipv4_prompt) printf '%s' 'A レコードがない場合、作成時に Cloudflare プロキシ（オレンジ雲）を有効にしますか？' ;;
+        ja:proxied_ipv6_prompt) printf '%s' 'AAAA レコードがない場合、作成時に Cloudflare プロキシ（オレンジ雲）を有効にしますか？' ;;
         ja:ipv4_endpoint_prompt) printf '%s' 'IPv4 確認 URL を入力してください（Enter で ip.sb）' ;;
         ja:ipv6_endpoint_prompt) printf '%s' 'IPv6 確認 URL を入力してください（Enter で ip.sb）' ;;
         ja:invalid_url) printf '%s' '確認 URL は有効な http:// または https:// URL である必要があります。' ;;
@@ -240,7 +250,10 @@ msg()
         ja:ip_fetch_failed) printf '%s' 'グローバル IP アドレスを取得できません' ;;
         ja:invalid_ip) printf '%s' 'IP 確認サービスから無効なアドレスが返されました' ;;
         ja:query_record) printf '%s' 'DNS レコードを検索しています' ;;
-        ja:record_not_found) printf '%s' '対象レコードがありません。先に Cloudflare DNS で作成してください。' ;;
+        ja:record_not_found) printf '%s' '対象レコードがなく、自動作成は設定で無効になっています。' ;;
+        ja:create) printf '%s' 'レコードがないため、自動作成しています' ;;
+        ja:created) printf '%s' 'レコードを作成しました' ;;
+        ja:create_verify_failed) printf '%s' 'API は成功を返しましたが、新規レコードの結果を検証できません。' ;;
         ja:multiple_records) printf '%s' '完全一致するレコードが複数あるため、自動選択を中止します。' ;;
         ja:unchanged) printf '%s' 'IP は変更されていないため、更新を省略します' ;;
         ja:update) printf '%s' 'レコードを更新しています' ;;
@@ -260,6 +273,8 @@ msg()
         en:enable_ipv6) printf '%s' 'Enable IPv6 AAAA record updates?' ;;
         en:record_ipv4_prompt) printf '%s' 'Enter the fully qualified A record name (for example, home.example.com)' ;;
         en:record_ipv6_prompt) printf '%s' 'Enter the fully qualified AAAA record name' ;;
+        en:proxied_ipv4_prompt) printf '%s' 'If the A record is missing, enable Cloudflare proxy (orange cloud) when creating it?' ;;
+        en:proxied_ipv6_prompt) printf '%s' 'If the AAAA record is missing, enable Cloudflare proxy (orange cloud) when creating it?' ;;
         en:ipv4_endpoint_prompt) printf '%s' 'Enter the IPv4 discovery URL (press Enter for ip.sb)' ;;
         en:ipv6_endpoint_prompt) printf '%s' 'Enter the IPv6 discovery URL (press Enter for ip.sb)' ;;
         en:invalid_url) printf '%s' 'The discovery URL must be a valid http:// or https:// URL.' ;;
@@ -284,7 +299,10 @@ msg()
         en:ip_fetch_failed) printf '%s' 'Could not discover the public IP address' ;;
         en:invalid_ip) printf '%s' 'The IP discovery service returned an invalid address' ;;
         en:query_record) printf '%s' 'Looking up the DNS record' ;;
-        en:record_not_found) printf '%s' 'The record was not found. Create it in Cloudflare DNS first.' ;;
+        en:record_not_found) printf '%s' 'The record was not found, and automatic creation is disabled in the config.' ;;
+        en:create) printf '%s' 'The record is missing; creating it automatically' ;;
+        en:created) printf '%s' 'Record created successfully' ;;
+        en:create_verify_failed) printf '%s' 'The API returned success, but the new record could not be verified.' ;;
         en:multiple_records) printf '%s' 'Multiple exact records matched; refusing to choose automatically.' ;;
         en:unchanged) printf '%s' 'The IP is unchanged; skipping the update' ;;
         en:update) printf '%s' 'Updating the record' ;;
@@ -452,6 +470,9 @@ write_config()
         printf 'CF_ZONE_NAME=%s\n' "$CF_ZONE_NAME"
         printf 'ENABLE_IPV4=%s\n' "$ENABLE_IPV4"
         printf 'ENABLE_IPV6=%s\n' "$ENABLE_IPV6"
+        printf 'CREATE_MISSING_RECORDS=%s\n' "$CREATE_MISSING_RECORDS"
+        printf 'PROXIED_IPV4=%s\n' "$PROXIED_IPV4"
+        printf 'PROXIED_IPV6=%s\n' "$PROXIED_IPV6"
         printf 'CF_RECORD_NAME_IPV4=%s\n' "$CF_RECORD_NAME_IPV4"
         printf 'CF_RECORD_NAME_IPV6=%s\n' "$CF_RECORD_NAME_IPV6"
         printf 'IPV4_ENDPOINT=%s\n' "$IPV4_ENDPOINT"
@@ -538,6 +559,18 @@ run_wizard()
         done
     fi
 
+    PROXIED_IPV4='false'
+    if [ "$ENABLE_IPV4" = 'true' ]; then
+        prompt_yes_no "$(msg proxied_ipv4_prompt)" 'false' || exit 1
+        PROXIED_IPV4=$YES_NO_RESULT
+    fi
+
+    PROXIED_IPV6='false'
+    if [ "$ENABLE_IPV6" = 'true' ]; then
+        prompt_yes_no "$(msg proxied_ipv6_prompt)" 'false' || exit 1
+        PROXIED_IPV6=$YES_NO_RESULT
+    fi
+
     if [ "$ENABLE_IPV4" = 'true' ]; then
         while :; do
             prompt_value "$(msg ipv4_endpoint_prompt)" "$IPV4_ENDPOINT" 'false' || exit 1
@@ -576,6 +609,9 @@ load_config()
             CF_ZONE_NAME) CF_ZONE_NAME=$config_value ;;
             ENABLE_IPV4) ENABLE_IPV4=$config_value ;;
             ENABLE_IPV6) ENABLE_IPV6=$config_value ;;
+            CREATE_MISSING_RECORDS) CREATE_MISSING_RECORDS=$config_value ;;
+            PROXIED_IPV4) PROXIED_IPV4=$config_value ;;
+            PROXIED_IPV6) PROXIED_IPV6=$config_value ;;
             CF_RECORD_NAME_IPV4) CF_RECORD_NAME_IPV4=$config_value ;;
             CF_RECORD_NAME_IPV6) CF_RECORD_NAME_IPV6=$config_value ;;
             IPV4_ENDPOINT) IPV4_ENDPOINT=$config_value ;;
@@ -620,6 +656,18 @@ ENABLE_IPV4=$(normalize_boolean "$ENABLE_IPV4") || {
 }
 ENABLE_IPV6=$(normalize_boolean "$ENABLE_IPV6") || {
     log ERROR "$(msg invalid_boolean): ENABLE_IPV6"
+    exit 1
+}
+CREATE_MISSING_RECORDS=$(normalize_boolean "$CREATE_MISSING_RECORDS") || {
+    log ERROR "$(msg invalid_boolean): CREATE_MISSING_RECORDS"
+    exit 1
+}
+PROXIED_IPV4=$(normalize_boolean "$PROXIED_IPV4") || {
+    log ERROR "$(msg invalid_boolean): PROXIED_IPV4"
+    exit 1
+}
+PROXIED_IPV6=$(normalize_boolean "$PROXIED_IPV6") || {
+    log ERROR "$(msg invalid_boolean): PROXIED_IPV6"
     exit 1
 }
 FORCE_UPDATE=$(normalize_boolean "$FORCE_UPDATE") || {
@@ -751,6 +799,29 @@ cf_patch()
     validate_api_response
 }
 
+cf_post()
+{
+    cf_post_url=$1
+    cf_post_data=$2
+    : > "$RESPONSE_FILE"
+    CF_HTTP_CODE=$(curl -sS \
+        --connect-timeout "$CURL_CONNECT_TIMEOUT" \
+        --max-time "$CURL_MAX_TIME" \
+        --request POST \
+        "$cf_post_url" \
+        --header "Authorization: Bearer $CF_API_TOKEN" \
+        --header 'Accept: application/json' \
+        --header 'Content-Type: application/json' \
+        --data "$cf_post_data" \
+        --output "$RESPONSE_FILE" \
+        --write-out '%{http_code}') || {
+            log ERROR "$(msg transport_error)"
+            return 1
+        }
+    CF_RESPONSE=$(cat "$RESPONSE_FILE")
+    validate_api_response
+}
+
 find_zone_id()
 {
     log INFO "$(msg query_zone): $CF_ZONE_NAME"
@@ -832,11 +903,48 @@ discover_ip()
     printf '%s' "$discovered_ip"
 }
 
+create_record()
+{
+    create_type=$1
+    create_name=$2
+    create_ip=$3
+    create_proxied=$4
+
+    create_payload=$(jq -cn \
+        --arg type "$create_type" \
+        --arg name "$create_name" \
+        --arg content "$create_ip" \
+        --argjson proxied "$create_proxied" \
+        '{type: $type, name: $name, content: $content, ttl: 1, proxied: $proxied}') || return 1
+
+    log INFO "$(msg create): $create_type $create_name ($create_ip, proxied=$create_proxied)"
+    if ! cf_post "$CF_API_BASE/zones/$ZONE_ID/dns_records" "$create_payload"; then
+        return 1
+    fi
+
+    if ! printf '%s' "$CF_RESPONSE" | jq -e \
+        --arg type "$create_type" \
+        --arg name "$create_name" \
+        --arg content "$create_ip" \
+        --argjson proxied "$create_proxied" \
+        '.result.type == $type and
+         ((.result.name | ascii_downcase) == ($name | ascii_downcase)) and
+         .result.content == $content and
+         .result.proxied == $proxied' >/dev/null 2>&1; then
+        log ERROR "$create_type $create_name: $(msg create_verify_failed)"
+        return 1
+    fi
+
+    log INFO "$(msg created): $create_type $create_name -> $create_ip (proxied=$create_proxied)"
+    return 0
+}
+
 update_record()
 {
     record_type=$1
     record_name=$2
     ip_endpoint=$3
+    create_proxied=$4
 
     if ! new_ip=$(discover_ip "$record_type" "$ip_endpoint"); then
         return 1
@@ -854,7 +962,14 @@ update_record()
         --arg type "$record_type" --arg name "$record_name" \
         '[.result[] | select(.type == $type and ((.name | ascii_downcase) == ($name | ascii_downcase)))] | length') || return 1
     case "$record_count" in
-        0) log ERROR "$record_type $record_name: $(msg record_not_found)"; return 1 ;;
+        0)
+            if [ "$CREATE_MISSING_RECORDS" = 'true' ]; then
+                create_record "$record_type" "$record_name" "$new_ip" "$create_proxied"
+                return $?
+            fi
+            log ERROR "$record_type $record_name: $(msg record_not_found)"
+            return 1
+            ;;
         1) ;;
         *) log ERROR "$record_type $record_name: $(msg multiple_records)"; return 1 ;;
     esac
@@ -899,10 +1014,10 @@ fi
 
 failure_count=0
 if [ "$ENABLE_IPV4" = 'true' ]; then
-    update_record 'A' "$CF_RECORD_NAME_IPV4" "$IPV4_ENDPOINT" || failure_count=$((failure_count + 1))
+    update_record 'A' "$CF_RECORD_NAME_IPV4" "$IPV4_ENDPOINT" "$PROXIED_IPV4" || failure_count=$((failure_count + 1))
 fi
 if [ "$ENABLE_IPV6" = 'true' ]; then
-    update_record 'AAAA' "$CF_RECORD_NAME_IPV6" "$IPV6_ENDPOINT" || failure_count=$((failure_count + 1))
+    update_record 'AAAA' "$CF_RECORD_NAME_IPV6" "$IPV6_ENDPOINT" "$PROXIED_IPV6" || failure_count=$((failure_count + 1))
 fi
 
 if [ "$failure_count" -gt 0 ]; then

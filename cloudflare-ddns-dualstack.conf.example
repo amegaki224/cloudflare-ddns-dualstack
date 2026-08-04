@@ -10,6 +10,12 @@ ENABLE_IPV6=true
 CF_RECORD_NAME_IPV4=home.example.com
 CF_RECORD_NAME_IPV6=home.example.com
 
+# Create a missing record automatically. The proxied values below are used
+# only when a new A or AAAA record is created; existing records keep their state.
+CREATE_MISSING_RECORDS=true
+PROXIED_IPV4=false
+PROXIED_IPV6=false
+
 # ip.sb supports both protocols; curl -4 or -6 selects the address family.
 IPV4_ENDPOINT=https://api.ip.sb/ip
 IPV6_ENDPOINT=https://api.ip.sb/ip

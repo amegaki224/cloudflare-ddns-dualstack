@@ -65,12 +65,16 @@ write_config()
 {
     config_path=$1
     language=$2
+    create_missing=${3-true}
     cat > "$config_path" <<EOF
 UI_LANGUAGE=$language
 CF_API_TOKEN=test-token-never-sent
 CF_ZONE_NAME=example.com
 ENABLE_IPV4=true
 ENABLE_IPV6=true
+CREATE_MISSING_RECORDS=$create_missing
+PROXIED_IPV4=false
+PROXIED_IPV6=true
 CF_RECORD_NAME_IPV4=home.example.com
 CF_RECORD_NAME_IPV6=home.example.com
 IPV4_ENDPOINT=https://v4.test
@@ -139,11 +143,35 @@ assert_empty "$MOCK_LOG" 'API failure does not attempt updates'
 output_missing="$TEST_TMP/missing-record.out"
 : > "$MOCK_LOG"
 if MOCK_RECORD_MISSING='true' "$SCRIPT" --config "$config_error" > "$output_missing" 2>&1; then
-    fail 'missing DNS records return a non-zero status'
+    pass 'missing DNS records are created automatically'
 else
-    pass 'missing DNS records return a non-zero status'
+    fail 'missing DNS records are created automatically'
 fi
-assert_contains "$output_missing" 'Create it in Cloudflare DNS first.' 'missing record guidance is explicit'
+assert_contains "$MOCK_LOG" 'POST A home.example.com 203.0.113.10 proxied=false' 'missing A record is created with its configured proxy state'
+assert_contains "$MOCK_LOG" 'POST AAAA home.example.com 2001:db8::10 proxied=true' 'missing AAAA record is created with its configured proxy state'
+assert_contains "$output_missing" 'Record created successfully' 'record creation success is logged'
+
+output_create_error="$TEST_TMP/create-error.out"
+: > "$MOCK_LOG"
+if MOCK_RECORD_MISSING='true' MOCK_CREATE_ERROR='true' \
+    "$SCRIPT" --config "$config_error" > "$output_create_error" 2>&1; then
+    fail 'record creation API errors return a non-zero status'
+else
+    pass 'record creation API errors return a non-zero status'
+fi
+assert_contains "$output_create_error" '[81053] An A, AAAA, or CNAME record with that host already exists.' 'record creation error code and message are shown'
+
+config_no_create="$TEST_TMP/no-create.conf"
+output_no_create="$TEST_TMP/no-create.out"
+write_config "$config_no_create" en false
+: > "$MOCK_LOG"
+if MOCK_RECORD_MISSING='true' "$SCRIPT" --config "$config_no_create" > "$output_no_create" 2>&1; then
+    fail 'disabled automatic creation returns a non-zero status'
+else
+    pass 'disabled automatic creation returns a non-zero status'
+fi
+assert_contains "$output_no_create" 'automatic creation is disabled' 'disabled creation explains why no record was created'
+assert_empty "$MOCK_LOG" 'disabled creation makes no POST request'
 
 printf '1..%s\n' "$((pass_count + fail_count))"
 if [ "$fail_count" -gt 0 ]; then
